@@ -1,152 +1,127 @@
-'use client'
+import { Smartphone, LayoutTemplate, Server, Database, Wrench, Workflow } from 'lucide-react'
 
-import { motion } from 'framer-motion'
-import { Reveal, SectionHeading } from '@/app/components/reveal'
-import {
-  Smartphone,
-  LayoutTemplate,
-  Server,
-  Database,
-  Wrench,
-  Workflow,
-} from 'lucide-react'
-
+/* ── DATOS ── */
 const CDN = 'https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons'
 
 type Tech = { slug: string; name: string; invert?: boolean }
-
-type Group = {
-  label: string
-  icon: typeof Smartphone
-  items: Tech[]
-}
+type Group = { label: string; icon: typeof Smartphone; items: Tech[] }
 
 const groups: Group[] = [
-  {
-    label: 'Móvil',
-    icon: Smartphone,
-    items: [
-      { slug: 'flutter', name: 'Flutter' },
-      { slug: 'dart', name: 'Dart' },
-      { slug: 'kotlin', name: 'Kotlin' },
-      { slug: 'android-studio', name: 'Android Studio' },
-    ],
-  },
-  {
-    label: 'Interfaz',
-    icon: LayoutTemplate,
-    items: [
-      { slug: 'react', name: 'React' },
-      { slug: 'nextjs', name: 'Next.js', invert: true },
-      { slug: 'angular', name: 'Angular' },
-      { slug: 'html5', name: 'HTML5' },
-      { slug: 'css3', name: 'CSS3' },
-      { slug: 'javascript', name: 'JavaScript' },
-      { slug: 'typescript', name: 'TypeScript' },
-      { slug: 'bootstrap', name: 'Bootstrap' },
-    ],
-  },
-  {
-    label: 'Backend',
-    icon: Server,
-    items: [
-      { slug: 'spring-boot', name: 'Spring' },
-      { slug: 'java', name: 'Java' },
-      { slug: 'python', name: 'Python' },
-      { slug: 'csharp', name: 'C#' },
-    ],
-  },
-  {
-    label: 'Base de datos',
-    icon: Database,
-    items: [
-      { slug: 'postgresql', name: 'PostgreSQL' },
-      { slug: 'mysql', name: 'MySQL' },
-      { slug: 'odoo', name: 'Odoo' },
-    ],
-  },
-  {
-    label: 'Herramientas',
-    icon: Wrench,
-    items: [
-      { slug: 'git', name: 'Git' },
-      { slug: 'github', name: 'GitHub', invert: true },
-      { slug: 'visual-studio-code', name: 'VS Code' },
-      { slug: 'intellij-idea', name: 'IntelliJ IDEA' },
-      { slug: 'postman', name: 'Postman' },
-      { slug: 'netbeans', name: 'NetBeans' },
-      { slug: 'unity', name: 'Unity' },
-      { slug: 'gnome-terminal', name: 'Terminal' },
-    ],
-  },
-  {
-    label: 'Automatización',
-    icon: Workflow,
-    items: [{ slug: 'n8n', name: 'n8n' }],
-  },
+  { label: 'Móvil', icon: Smartphone, items: [
+    { slug: 'flutter', name: 'Flutter' },
+    { slug: 'dart', name: 'Dart' },
+    { slug: 'kotlin', name: 'Kotlin' },
+    { slug: 'android-studio', name: 'Android Studio' },
+  ] },
+  { label: 'Interfaz', icon: LayoutTemplate, items: [
+    { slug: 'react', name: 'React' },
+    { slug: 'nextjs', name: 'Next.js', invert: true },
+    { slug: 'angular', name: 'Angular' },
+    { slug: 'html5', name: 'HTML5' },
+    { slug: 'css3', name: 'CSS3' },
+    { slug: 'javascript', name: 'JavaScript' },
+    { slug: 'typescript', name: 'TypeScript' },
+    { slug: 'bootstrap', name: 'Bootstrap' },
+  ] },
+  { label: 'Backend', icon: Server, items: [
+    { slug: 'spring-boot', name: 'Spring' },
+    { slug: 'java', name: 'Java' },
+    { slug: 'python', name: 'Python' },
+    { slug: 'csharp', name: 'C#' },
+  ] },
+  { label: 'Base de datos', icon: Database, items: [
+    { slug: 'postgresql', name: 'PostgreSQL' },
+    { slug: 'mysql', name: 'MySQL' },
+    { slug: 'odoo', name: 'Odoo' },
+  ] },
+  { label: 'Herramientas', icon: Wrench, items: [
+    { slug: 'git', name: 'Git' },
+    { slug: 'github', name: 'GitHub', invert: true },
+    { slug: 'visual-studio-code', name: 'VS Code' },
+    { slug: 'intellij-idea', name: 'IntelliJ IDEA' },
+    { slug: 'postman', name: 'Postman' },
+    { slug: 'netbeans', name: 'NetBeans' },
+    { slug: 'unity', name: 'Unity' },
+    { slug: 'gnome-terminal', name: 'Terminal' },
+  ] },
+  { label: 'Automatización', icon: Workflow, items: [{ slug: 'n8n', name: 'n8n' }] },
 ]
 
-function LogoChip({ item, index }: { item: Tech; index: number }) {
+/* ── COMPONENTE PEQUEÑO: el cuadradito con el logo ──
+   Lo usan DOS sitios (las tarjetas y la cinta que se mueve), por eso es un componente aparte:
+   se escribe una vez y se reutiliza. */
+function TechLogo({ item }: { item: Tech }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.8 }}
-      whileInView={{ opacity: 1, scale: 1 }}
-      viewport={{ once: true, margin: '-40px' }}
-      transition={{ duration: 0.35, delay: index * 0.04 }}
-      whileHover={{ y: -4 }}
-      className="group flex flex-col items-center gap-2"
-    >
-      <div className="grid size-14 place-items-center rounded-2xl border border-border bg-secondary/60 p-3 transition-all duration-300 group-hover:border-primary/60 group-hover:bg-secondary group-hover:shadow-[0_8px_30px_-8px_var(--color-primary)]">
-        <img
-          src={`${CDN}/${item.slug}/default.svg`}
-          alt={item.name}
-          width={32}
-          height={32}
-          loading="lazy"
-          className={`size-8 object-contain ${item.invert ? 'dark:invert' : ''}`}
-        />
-      </div>
-      <span className="text-[11px] font-medium text-muted-foreground transition-colors group-hover:text-foreground">
-        {item.name}
-      </span>
-    </motion.div>
+    <i className="mono ic" style={{ fontStyle: 'normal' }}>
+      {/* Usamos <img> normal y no <Image> de Next por dos razones: la imagen viene de OTRO dominio */}
+      <img
+        src={`${CDN}/${item.slug}/default.svg`}
+        alt=""
+        width={32}
+        height={32}
+        loading="lazy"
+        /* Los logos negros (Next.js, GitHub) no se verían sobre fondo oscuro: filter invert(1)
+           convierte negro en blanco. */
+        style={item.invert ? { filter: 'invert(1)' } : undefined}
+      />
+    </i>
   )
 }
 
+/* ── SECCIÓN PRINCIPAL ── */
 export function Technologies() {
   return (
-    <section id="tecnologias" className="relative py-28">
-      <div className="mx-auto max-w-6xl px-6">
-        <SectionHeading
-          eyebrow="Tecnologías"
-          title="Mi stack de trabajo"
-          description="Mi stack de trabajo como desarrollador full stack."
-        />
+    <div className="rd">
+      <section className="section" id="tecnologias">
+        <div className="sec-head rv">
+          <p className="eyebrow">Tecnologías</p>
+          <h2>Mi stack de trabajo</h2>
+          <p>Mi stack de trabajo como desarrollador full stack.</p>
+        </div>
 
-        <div className="overflow-hidden rounded-3xl border border-border bg-card/40">
+        <div className="stack">
           {groups.map((g, i) => (
-            <Reveal key={g.label} delay={i * 0.06}>
-              <div
-                className={`flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:gap-8 ${
-                  i !== groups.length - 1 ? 'border-b border-border' : ''
-                }`}
-              >
-                <div className="flex items-center gap-3 sm:w-52 sm:shrink-0">
-                  <span className="grid size-9 place-items-center rounded-lg bg-primary/15 text-primary">
-                    <g.icon className="size-5" />
+            <article key={g.label} className="grp spot rv" style={{ ['--d' as string]: (i % 3) * 0.08 + 's' }}>
+              <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <g.icon size={16} aria-hidden="true" />
+                {g.label}
+              </h3>
+              <div className="chips">
+                {g.items.map((item) => (
+                  <span key={item.slug} className="chip">
+                    <TechLogo item={item} />
+                    {item.name}
                   </span>
-                  <h3 className="font-heading font-semibold">{g.label}</h3>
-                </div>
-                <div className="flex flex-wrap gap-4 sm:gap-6">
-                  {g.items.map((item, idx) => (
-                    <LogoChip key={item.slug} item={item} index={idx} />
-                  ))}
-                </div>
+                ))}
               </div>
-            </Reveal>
+            </article>
           ))}
         </div>
+      </section>
+    </div>
+  )
+}
+
+/* ── EXTRA: LA CINTA QUE SE MUEVE (justo debajo del hero) ──
+   Reutiliza los MISMOS datos y el MISMO TechLogo: si añades una tecnología arriba, aparece en las dos.
+   Truco: pintamos la lista DOS veces seguidas y el CSS desplaza la tira justo la mitad (-50 %).
+   Al llegar al final, la segunda copia está exactamente donde empezó la primera → el bucle no se nota. */
+export function TechMarquee() {
+  const all = groups.flatMap((g) => g.items) // flatMap: junta todas las listas en una sola
+  return (
+    <div className="rd">
+      <div className="marquee" aria-hidden="true">
+        <div className="track">
+          {[0, 1].map((copy) =>
+            all.map((item) => (
+              <span key={copy + item.slug} className="mq">
+                <TechLogo item={item} />
+                {item.name}
+              </span>
+            ))
+          )}
+        </div>
       </div>
-    </section>
+    </div>
   )
 }

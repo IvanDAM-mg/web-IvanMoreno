@@ -3,6 +3,8 @@ import type { Metadata, Viewport } from 'next'
 import { Space_Grotesk, Inter } from 'next/font/google'
 import { ThemeProvider } from '@/app/components/theme-provider'
 import './globals.css'
+import './globals.css'
+import './redesign.css'
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],

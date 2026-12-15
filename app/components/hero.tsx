@@ -1,186 +1,150 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import { ArrowDown, Link2, AtSign, Sparkles } from 'lucide-react'
-{/* Los motions sirve solamente para las animaciones */}
+import { Fragment, useEffect, useState } from 'react'
 
-const floatTransition = (d: number) => ({
-  duration: 6 + d,
-  repeat: Infinity,
-  repeatType: 'reverse' as const,
-  ease: 'easeInOut' as const,
-})
+//Palabras y degradado si o no
+const WORDS: [string, boolean][] = [
+  ['Construyo', false], ['software', false], ['útil', false], ['y', false],
+  ['automatizo', true], ['lo', true], ['que', true], ['te', true], ['quita', true], ['tiempo.', true],
+]
 
-export function Hero() {
+// El código que se "escribe" solo en la tarjeta. Cada trozo lleva el nombre de su color:
+   //kw = palabra clave, var = variable, pr = propiedad, st = string, op = símbolos, bo = booleano.
+type Tok = [string, string] 
+const LINES: Tok[][] = [
+  [['kw', 'const '], ['var', 'aboutMe'], ['op', ' = {']],
+  [['op', '  '], ['pr', 'nombre'], ['op', ': '], ['st', '"Iván Moreno"'], ['op', ',']],
+  [['op', '  '], ['pr', 'rol'], ['op', ': '], ['st', '"Full-stack & Automation"'], ['op', ',']],
+  [['op', '  '], ['pr', 'stack'], ['op', ': ['], ['st', '"complete"'], ['op', '],']],
+  [['op', '  '], ['pr', 'automate'], ['op', ': '], ['bo', 'true']],
+  [['op', '}']],
+]
+
+//PARA EL CUADRO DE COMANDO
+/* Total de caracteres a escribir (+1 por cada salto de línea).
+   reduce() recorre la lista acumulando un valor: aquí, una suma. */
+const TOTAL = LINES.reduce((a, l) => a + l.reduce((b, t) => b + t[1].length, 0) + 1, 0)
+
+//COMPONENTE TypedCode 
+function TypedCode() {
+  // "n" = cuántos caracteres llevamos escritos. "setN" es la única forma de cambiarlo.
+  const [n, setN] = useState(0)
+
+  useEffect(() => {
+    // Si el usuario tiene activado "reducir movimiento" en su sistema, mostramos todo ya.
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setN(TOTAL); return }
+
+    let iv: ReturnType<typeof setInterval>
+    const to = setTimeout(() => {
+      iv = setInterval(() => setN((v) => {
+        if (v >= TOTAL) { clearInterval(iv); return v }
+        return v + 1
+      }), 34)
+    }, 900)
+
+    // Importante: si no paras los timers, seguirían corriendo y gastando memoria.
+    return () => { clearTimeout(to); clearInterval(iv) }
+  }, [])
+
+  // Aquí construimos lo que se ve: recorremos las líneas y pintamos solo "n" caracteres.
+  let left = n // caracteres que aún podemos pintar
+  const rows: React.ReactNode[] = []
+  for (let i = 0; i < LINES.length && left > 0; i++) {
+    const parts: React.ReactNode[] = []
+    for (const t of LINES[i]) {
+      if (left <= 0) break
+      parts.push(<span key={parts.length} className={'t-' + t[0]}>{t[1].slice(0, left)}</span>)
+      left -= t[1].length
+    }
+    // El cursor parpadeante va al final de la última línea que se está escribiendo.
+    const last = left <= 0 || i === LINES.length - 1
+    rows.push(<div key={i}>{parts}{last && <span className="caret" />}</div>)
+    left -= 1 // el salto de línea también cuenta como un "carácter"
+  }
+  if (!rows.length) rows.push(<div key="c"><span className="caret" /></div>) // Al inicio solo esta el cursor
+
   return (
-    <section
-      id="inicio"
-      className="relative flex min-h-screen items-center overflow-hidden pt-28 pb-20"
-    >
-      {/* Bolas moradas (La de arriba y la de abajo) */}
-      <motion.div
-        aria-hidden
-        animate={{ x: [0, 40, 0], y: [0, -30, 0] }}
-        transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute -top-24 -left-24 size-[32rem] rounded-full bg-primary/25 blur-[120px]"
-      />
-      <motion.div
-        aria-hidden
-        animate={{ x: [0, -50, 0], y: [0, 40, 0] }}
-        transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute -bottom-32 right-0 size-[28rem] rounded-full bg-accent/20 blur-[120px]"
-      />
-      <div className="grid-bg pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
-
-      <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <div>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.1 }}
-            className="mt-6 font-heading text-5xl font-bold leading-[1.05] tracking-tight text-balance sm:text-6xl lg:text-7xl"
-          >
-            Construyo <span className="text-gradient">software útil</span> y{' '}
-            <span className="text-gradient">automatizo</span> lo que te quita <span className="text-gradient">tiempo</span>.
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.2 }}
-            className="mt-6 max-w-xl text-pretty text-lg text-muted-foreground leading-relaxed"
-          >
-            Desarrollador de Software Multiplataforma con experiencia en desarrollo móvil, backend y automatización.
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.3 }}
-            className="mt-8 flex flex-wrap items-center gap-4"
-          >
-            <a
-              href="#proyectos"
-              className="rounded-xl bg-primary px-6 py-3 font-medium text-primary-foreground transition-transform hover:scale-105"
-            >
-              Ver proyectos
-            </a>
-            <a
-              href="#contacto"
-              className="rounded-xl border border-border bg-secondary/40 px-6 py-3 font-medium text-foreground transition-colors hover:bg-secondary"
-            >
-              Contactar
-            </a>
-            <div className="flex gap-2">
-              {/* GitHub */}
-              <a
-                href="https://github.com/IvanDAM-mg"
-                aria-label="GitHub"
-                className="grid size-11 place-items-center rounded-xl border border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-              >
-                {/* Logo GitHub) */}
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M12 .5C5.73.5.5 5.74.5 12.02c0 5.1 3.29 9.43 7.86 10.96.58.11.79-.25.79-.56v-2.17c-3.2.7-3.87-1.55-3.87-1.55-.53-1.35-1.3-1.71-1.3-1.71-1.06-.73.08-.72.08-.72 1.17.08 1.78 1.2 1.78 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.41-1.27.74-1.56-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.2-3.1-.12-.29-.52-1.45.11-3.02 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 2.9-.39c.98 0 1.97.13 2.9.39 2.2-1.49 3.17-1.18 3.17-1.18.63 1.57.23 2.73.11 3.02.75.81 1.2 1.84 1.2 3.1 0 4.43-2.69 5.41-5.25 5.69.42.36.8 1.08.8 2.18v3.23c0 .31.21.68.8.56A10.52 10.52 0 0 0 23.5 12C23.5 5.74 18.27.5 12 .5z" />
-                </svg>
-              </a>
-              {/* LinkedIn */}
-              <a
-                href="https://www.linkedin.com/in/ivan-moreno-giles-499a49386/"
-                aria-label="LinkedIn"
-                className="grid size-11 place-items-center rounded-xl border border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-              >
-                {/* Logo LinkedIn*/}
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M4.98 3.5C4.98 4.88 3.86 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1s2.48 1.12 2.48 2.5zM.5 8h4V24h-4V8zm7.5 0h3.8v2.2h.1c.5-.9 1.7-2.2 3.7-2.2 4 0 4.7 2.6 4.7 6V24h-4v-7.8c0-1.9-.1-4.3-2.6-4.3-2.6 0-3 2-3 4.1V24h-4V8z" />
-                </svg>
-              </a>
-            </div>
-
-          </motion.div>
-        </div>
-
-        {/* floating 3D code card */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9, rotateY: -12 }}
-          animate={{ opacity: 1, scale: 1, rotateY: 0 }}
-          transition={{ duration: 0.9, delay: 0.3, ease: 'easeOut' }}
-          className="relative hidden lg:block [perspective:1200px]"
-        >
-          <motion.div
-            animate={{ y: [0, -14, 0] }}
-            transition={floatTransition(0)}
-            className="glow-purple relative rounded-2xl border border-border bg-card/80 p-5 backdrop-blur-xl [transform:rotateY(-10deg)_rotateX(6deg)]"
-          >
-            <div className="mb-4 flex items-center gap-1.5">
-              <span className="size-3 rounded-full bg-destructive/70" />
-              <span className="size-3 rounded-full bg-accent/70" />
-              <span className="size-3 rounded-full bg-primary/70" />
-              <span className="ml-3 text-xs text-muted-foreground">
-                aboutMe.ts
-              </span>
-            </div>
-            {/*Codigo del inicio*/}
-            <pre className="font-mono text-[13px] leading-relaxed text-muted-foreground">
-              <code>
-                {`const aboutMe = {
-                  nombre: "Iván Moreno",
-                  rol: "Full-stack & Automation",
-                  stack: ["complete"],
-                  automate: true
-                  }
-                `}
-              </code>
-            </pre>
-          </motion.div>
-
-          <motion.div
-            animate={{ y: [0, 12, 0] }}
-            transition={floatTransition(1.5)}
-            className="absolute -bottom-6 -left-8 rounded-xl border border-border bg-card px-4 py-3 backdrop-blur-xl"
-          >
-            <p className="font-heading text-sm font-semibold">Automatizaciones Reales</p>
-            <p className="text-xs text-muted-foreground">Ahorro de tiempo asegurado</p>
-          </motion.div>
-
-          <motion.div
-            animate={{ y: [0, -10, 0] }}
-            transition={floatTransition(2.5)}
-            className="absolute -top-6 -right-6 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3 backdrop-blur-xl"
-          >
-            <p className="font-heading text-sm font-semibold text-primary">
-              Arquitectura limpia
-            </p>
-            <p className="text-xs text-muted-foreground">Escalable desde el día uno</p>
-          </motion.div>
-        </motion.div>
-      </div>
-
-      <a
-        href="#sobre-mi"
-        className="absolute bottom-8 left-1/2 -translate-x-1/2 text-muted-foreground"
-        aria-label="Bajar"
-      >
-        <motion.span
-          animate={{ y: [0, 8, 0] }}
-          transition={{ duration: 1.6, repeat: Infinity }}
-          className="block"
-        >
-          <ArrowDown className="size-5" />
-        </motion.span>
-      </a>
-    </section>
+    <pre className="code" aria-label="const aboutMe con nombre Iván Moreno, rol Full-stack y Automation, stack complete y automate true">
+      {rows}
+    </pre>
   )
 }
+
+/* COMPONENTE Hero 
+   Esto es lo que importas en page.tsx.
+  Las animaciones están en CSS (redesign.css) y aquí solo ponemos "className".
+ */
+export function Hero() {
+  return (
+    // "rd" es la clase "paraguas" de todo el rediseño. En redesign.css
+    <div className="rd">
+      <header className="hero" id="inicio"> {/* el id es donde apunta el enlace del navbar */}
+        <div className="hero-copy">
+
+          <p className="eyebrow hin" style={{ ['--d' as string]: '.05s' }}>
+            <span className="dot" />Developer and Automation Engineer
+          </p>
+
+          <h1 aria-label="Construyo software útil y automatizo lo que te quita tiempo.">
+            {WORDS.map(([w, g], i) => (
+              <Fragment key={w}>
+                {/* La clase "w" tiene overflow:hidden: es una "ventana" donde la palabra sube desde abajo. */}
+                <span className="w" aria-hidden="true" style={{ ['--i' as string]: i }}>
+                  <span className={g ? 'grad' : undefined} style={{ ['--i' as string]: i }}>{w}</span>
+                </span>
+                {' '} {/*El espacio va fuera de la "ventana", porque si no se juntan las palabras*/}
+              </Fragment>
+            ))}
+          </h1>
+
+          <p className="lead hin" style={{ ['--d' as string]: '.9s' }}>
+            Desarrollador de Software Multiplataforma con experiencia en desarrollo móvil, backend y automatización.
+          </p>
+
+          <div className="cta hin" style={{ ['--d' as string]: '1.05s' }}>
+            <a className="btn primary" href="#proyectos" data-mag>Ver proyectos</a>
+            <a className="btn" href="#contacto" data-mag>Contactar</a>
+          </div>
+
+          <div className="socials hin" style={{ ['--d' as string]: '1.2s' }}>
+            {/* target="_blank" abre en pestaña nueva. rel="noopener noreferrer" es obligatorio
+                por seguridad: evita que la página abierta pueda controlar la tuya.
+                EVITA ATAQUE LLAMADO: tabnabbing */}
+            <a href="https://github.com/IvanDAM-mg" target="_blank" rel="noopener noreferrer">
+              {/* fill="currentColor": el icono toma el color del texto (así cambia con :hover). */}
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z" /></svg>
+              GitHub
+            </a>
+            <a href="https://www.linkedin.com/in/ivan-moreno-giles-499a49386/" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z" /></svg>
+              LinkedIn
+            </a>
+          </div>
+        </div>
+
+        {/*Bocadillos que estan encima y abajo del codigo*/}
+
+        <div className="hero-art hin" style={{ ['--d' as string]: '.5s' }}>
+         
+          <div className="code-card" data-tilt="7">
+            <div className="code-bar"><i /><i /><i /><span>aboutMe.ts</span></div>
+            <TypedCode />
+          </div>
+
+          <div className="float f2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" /></svg>
+            <div><b>Automatizaciones Reales</b><small>Ahorro de tiempo asegurado</small></div>
+          </div>
+          <div className="float f1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5" /><path d="m3 17 9 5 9-5" /></svg>
+            <div><b>Arquitectura limpia</b><small>Escalable desde el día uno</small></div>
+          </div>
+        </div>
+      </header>
+    </div>
+  )
+}
+
+/* RECORDAR
+   • Estado (useState) = datos que cambian y obligan a repintar. Constantes (WORDS, LINES) = datos fijos.
+   • Efecto (useEffect) = "haz esto cuando el componente aparezca" y "límpialo cuando desaparezca". */

@@ -1,314 +1,90 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  Play,
-  FolderOpen,
-  Image as ImageIcon,
-  Video,
-  FileText,
-  GitBranch as SwitchIcon,
-  Cpu,
-  Share2,
-  Database,
-  Mail,
-  type LucideIcon,
-} from 'lucide-react'
-
-type NodeId =
-  | 'start'
-  | 'leer'
-  | 'foto'
-  | 'video'
-  | 'doc'
-  | 'switch'
-  | 'procesar'
-  | 'publicar'
-  | 'registrar'
-  | 'notificar'
-
-type NodeDef = {
-  id: NodeId
-  label: string
-  icon: LucideIcon
-  x: number
-  y: number
-}
-
-type EdgeDef = {
-  id: string
-  x1: number
-  y1: number
-  x2: number
-  y2: number
-}
-
-type Frame =
-  | { type: 'node'; ids: NodeId[]; caption: string; delay: number }
-  | { type: 'edge'; ids: string[]; delay: number }
-
-const HALF = 28
-const CANVAS_W = 1240
-const CANVAS_H = 300
-
-const NODES: NodeDef[] = [
-  { id: 'start', label: 'Start', icon: Play, x: 60, y: 190 },
-  { id: 'leer', label: 'Leer carpeta', icon: FolderOpen, x: 220, y: 120 },
-  { id: 'foto', label: '¿Es foto?', icon: ImageIcon, x: 390, y: 60 },
-  { id: 'video', label: '¿Es vídeo?', icon: Video, x: 390, y: 120 },
-  { id: 'doc', label: '¿Es documento?', icon: FileText, x: 390, y: 230 },
-  { id: 'switch', label: 'Switch', icon: SwitchIcon, x: 560, y: 190 },
-  { id: 'procesar', label: 'Procesar contenido', icon: Cpu, x: 710, y: 190 },
-  { id: 'publicar', label: 'Publicar en redes', icon: Share2, x: 860, y: 190 },
-  { id: 'registrar', label: 'Registrar acción', icon: Database, x: 1010, y: 190 },
-  { id: 'notificar', label: 'Notificar email', icon: Mail, x: 1160, y: 190 },
-]
-
-const EDGES: EdgeDef[] = [
-  { id: 'e1', x1: 88, y1: 190, x2: 192, y2: 120 },
-  { id: 'e2a', x1: 248, y1: 120, x2: 362, y2: 60 },
-  { id: 'e2b', x1: 248, y1: 120, x2: 362, y2: 120 },
-  { id: 'e2c', x1: 248, y1: 120, x2: 362, y2: 230 },
-  { id: 'e3a', x1: 418, y1: 60, x2: 532, y2: 190 },
-  { id: 'e3b', x1: 418, y1: 120, x2: 532, y2: 190 },
-  { id: 'e3c', x1: 418, y1: 230, x2: 532, y2: 190 },
-  { id: 'e4', x1: 588, y1: 190, x2: 682, y2: 190 },
-  { id: 'e5', x1: 738, y1: 190, x2: 832, y2: 190 },
-  { id: 'e6', x1: 888, y1: 190, x2: 982, y2: 190 },
-  { id: 'e7', x1: 1038, y1: 190, x2: 1132, y2: 190 },
-]
-
-const TIMELINE: Frame[] = [
-  { type: 'node', ids: ['start'], caption: 'Empezando workflow...', delay: 500 },
-  { type: 'edge', ids: ['e1'], delay: 320 },
-  { type: 'node', ids: ['leer'], caption: 'Leyendo los archivos nuevos de la carpeta de entrada...', delay: 500 },
-  { type: 'edge', ids: ['e2a', 'e2b', 'e2c'], delay: 380 },
-  {
-    type: 'node',
-    ids: ['foto', 'video', 'doc'],
-    caption: 'Detectando el tipo de archivo: foto, vídeo o documento',
-    delay: 600,
-  },
-  { type: 'edge', ids: ['e3a', 'e3b', 'e3c'], delay: 380 },
-  { type: 'node', ids: ['switch'], caption: 'Uniendo los resultados...', delay: 500 },
-  { type: 'edge', ids: ['e4'], delay: 320 },
-  { type: 'node', ids: ['procesar'], caption: 'Procesando y preparando el contenido para su publicación en redes...', delay: 500 },
-  { type: 'edge', ids: ['e5'], delay: 320 },
-  { type: 'node', ids: ['publicar'], caption: 'Publicando automáticamente en redes sociales...', delay: 500 },
-  { type: 'edge', ids: ['e6'], delay: 320 },
-  { type: 'node', ids: ['registrar'], caption: 'Guardando el registro de la acción realizada...', delay: 500 },
-  { type: 'edge', ids: ['e7'], delay: 320 },
-  { type: 'node', ids: ['notificar'], caption: 'Enviando la notificación final por email...', delay: 500 },
-]
-
-const LAST_TICK = TIMELINE.length - 1
-const IDLE_CAPTION = 'Pulsa en el nodo Start para ejecutar el workflow.'
-
-function elbow(x1: number, y1: number, x2: number, y2: number, r = 16) {
-  if (y1 === y2) return `M ${x1} ${y1} L ${x2} ${y2}`
-  const midX = (x1 + x2) / 2
-  const dir = y2 > y1 ? 1 : -1
-  return `M ${x1} ${y1} L ${midX - r} ${y1} Q ${midX} ${y1} ${midX} ${y1 + r * dir} L ${midX} ${
-    y2 - r * dir
-  } Q ${midX} ${y2} ${midX + r} ${y2} L ${x2} ${y2}`
-}
+import { useRef } from 'react'
+import { useOnce } from '@/lib/rd/use-once' // hook que ejecuta el motor una sola vez y lo limpia al salir
 
 export function AutomationWorkflow() {
-  const [tick, setTick] = useState(-1)
-  const [done, setDone] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-
-  useEffect(() => {
-    if (tick < 0) return
-    const frame = TIMELINE[tick]
-    if (tick === LAST_TICK) {
-      timer.current = setTimeout(() => setDone(true), frame.delay + 300)
-      return () => clearTimeout(timer.current)
+  /* CARGA PEREZOSA: el motor 3D pesa mucho (incluye Three.js). Solo lo descargamos cuando el usuario
+     está a punto de llegar a esta sección (IntersectionObserver con 600 px de margen), no al abrir la web.
+     `import('@/lib/rd/workflow')` es un import dinámico: devuelve una promesa y el navegador baja el
+     archivo en ese momento. */
+  const rootRef = useRef<HTMLDivElement>(null)
+  useOnce(() => {
+    const el = rootRef.current
+    if (!el) return
+    let off: (() => void) | undefined
+    let dead = false
+    const io = new IntersectionObserver(
+      (es) => {
+        if (!es.some((e) => e.isIntersecting)) return
+        io.disconnect() // una vez cargado no hace falta seguir vigilando
+        import('@/lib/rd/workflow').then((m) => {
+          if (!dead) off = m.initWorkflow()
+        })
+      },
+      { rootMargin: '600px 0px' }
+    )
+    io.observe(el)
+    return () => {
+      dead = true
+      io.disconnect()
+      off?.()
     }
-    timer.current = setTimeout(() => setTick((t) => t + 1), frame.delay)
-    return () => clearTimeout(timer.current)
-  }, [tick])
-
-  const running = tick >= 0 && tick < LAST_TICK
-  const idle = tick === -1
-
-  const { activeNodes, activeEdges, caption } = useMemo(() => {
-    const nodes = new Set<NodeId>()
-    const edges = new Set<string>()
-    let cap = IDLE_CAPTION
-
-    if (tick >= 0) {
-      for (let i = 0; i <= tick; i++) {
-        const f = TIMELINE[i]
-        if (f.type === 'node') {
-          f.ids.forEach((id) => nodes.add(id))
-          cap = f.caption
-        } else {
-          f.ids.forEach((id) => edges.add(id))
-        }
-      }
-    }
-
-    return { activeNodes: nodes, activeEdges: edges, caption: cap }
-  }, [tick])
-
-  const handleStart = () => {
-    if (running) return
-    setDone(false)
-    setTick(-1)
-    requestAnimationFrame(() => setTick(0))
-  }
+  })
 
   return (
-    <div className="mx-auto mb-16 w-full max-w-5xl">
-      <div className="relative overflow-hidden rounded-2xl border border-border bg-[#0b0a12]">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-60"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle, rgba(168,85,247,0.16) 1px, transparent 1px)',
-            backgroundSize: '22px 22px',
-          }}
-        />
-        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-[#0b0a12] to-transparent sm:hidden" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-[#0b0a12] to-transparent sm:hidden" />
-        <div className="relative overflow-x-auto px-4 py-8">
-          <div
-            className="relative mx-auto"
-            style={{ width: CANVAS_W, height: CANVAS_H }}
-          >
-            <svg
-              width={CANVAS_W}
-              height={CANVAS_H}
-              viewBox={`0 0 ${CANVAS_W} ${CANVAS_H}`}
-              className="absolute inset-0"
-            >
-              <defs>
-                {/* SOLUCIÓN: filterUnits="userSpaceOnUse" evita que las líneas con altura 0 anulen el filtro */}
-                <filter
-                  id="wf-glow"
-                  filterUnits="userSpaceOnUse"
-                  x="0"
-                  y="0"
-                  width={CANVAS_W}
-                  height={CANVAS_H}
-                >
-                  <feGaussianBlur stdDeviation="3.5" result="blur" />
-                  <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
-              </defs>
-              {EDGES.map((e) => {
-                const d = elbow(e.x1, e.y1, e.x2, e.y2)
-                const active = activeEdges.has(e.id)
+    <div className="door-card" ref={rootRef}>
+      {/* Marco clicable. Es un <div> con role="button" + tabIndex={0} para que funcione también con teclado y
+          lectores de pantalla (aria-label describe qué hace). El motor le añade el listener de clic/Enter.
+          IMPORTANTE: los id (doorFrame, doorStage, doorCanvas, stageClose, runBtn, console) son el
+          "contrato" con workflow.ts; si los cambias aquí, hay que cambiarlos allí. */}
+      <div className="door-frame" id="doorFrame" role="button" tabIndex={0} aria-label="Entrar al nodo Automatizaciones">
+        {/* El escenario: pequeño en reposo; al abrir, el motor lo estira a pantalla completa (position:fixed). */}
+        <div className="door-stage" id="doorStage">
+          {/* Aquí dibuja Three.js. Un <canvas> es un lienzo de píxeles: su contenido NO lo gestiona React. */}
+          <canvas id="doorCanvas" />
 
-                return (
-                  <g key={e.id}>
-                    {/* Línea base gris */}
-                    <path
-                      d={d}
-                      fill="none"
-                      stroke="#2a2735"
-                      strokeWidth={2}
-                    />
-                    {/* Línea verde activa */}
-                    <path
-                      d={d}
-                      fill="none"
-                      stroke="#34d399"
-                      strokeWidth={2.5}
-                      filter={active ? 'url(#wf-glow)' : undefined}
-                      style={{
-                        opacity: active ? 1 : 0,
-                        transition: 'opacity 300ms ease-in-out',
-                      }}
-                    />
-                  </g>
-                )
-              })}
-            </svg>
-            {NODES.map((node) => {
-              const nodeActive = activeNodes.has(node.id)
-              const Icon = node.icon
-              const isStart = node.id === 'start'
-              return (
-                <div
-                  key={node.id}
-                  className="absolute flex w-20 flex-col items-center gap-2"
-                  style={{ left: node.x - 40, top: node.y - HALF }}
-                >
-                  <div
-                    className={[
-                      'relative flex h-14 w-14 items-center justify-center rounded-2xl border transition-all duration-500',
-                      nodeActive
-                        ? 'border-violet-400/70 bg-violet-500/15 text-violet-300'
-                        : 'border-border bg-white/[0.03] text-muted-foreground',
-                    ].join(' ')}
-                    style={
-                      nodeActive
-                        ? {
-                            boxShadow:
-                              '0 0 0 1px rgba(167,139,250,0.25), 0 0 24px 4px rgba(139,92,246,0.5)',
-                          }
-                        : undefined
-                    }
-                  >
-                    <Icon className="size-5" strokeWidth={1.75} />
-                    {isStart && (
-                      <>
-                        {idle && (
-                          <span className="absolute -bottom-1.5 -right-1.5 size-6 animate-ping rounded-full bg-violet-500/60" />
-                        )}
-                        <button
-                          type="button"
-                          onClick={handleStart}
-                          disabled={running}
-                          aria-label="Iniciar simulación del workflow"
-                          className={[
-                            'absolute -bottom-1.5 -right-1.5 z-10 flex size-6 items-center justify-center rounded-full border shadow-md transition-colors',
-                            idle
-                              ? 'border-violet-300/60 bg-violet-500 text-white hover:bg-violet-400'
-                              : 'border-violet-400/60 bg-violet-500/80 text-white',
-                          ].join(' ')}
-                        >
-                          <Play className="size-3 translate-x-[1px]" fill="currentColor" strokeWidth={0} />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                  <span
-                    className={[
-                      'text-center text-[11px] font-medium leading-tight transition-colors duration-500',
-                      nodeActive ? 'text-foreground' : 'text-muted-foreground',
-                    ].join(' ')}
-                  >
-                    {node.label}
-                  </span>
+          {/* Aviso por si el navegador no tiene WebGL; el motor lo muestra solo si falla al crear el renderer. */}
+          <p className="nogl">Esta vista necesita WebGL, que tu navegador no tiene activado.</p>
+
+          {/* Capa visible en reposo: etiqueta "en vivo" y pista para pulsar. Los svg usan
+              strokeWidth/strokeLinecap (camelCase) porque en JSX los atributos SVG se escriben así,
+              no como en HTML (stroke-width). aria-hidden: el icono es decorativo. */}
+          <div className="door-ui">
+            <span className="live"><span className="dot" />Workflow en vivo</span>
+            <span className="hint">
+              Pulsa para entrar
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+              </svg>
+            </span>
+          </div>
+
+          {/* HUD = interfaz que aparece SOLO cuando estás dentro (el CSS lo oculta en reposo). */}
+          <div className="hud">
+            <div className="hud-top">
+              <h3>Workflow</h3>
+              {/* type="button": evita que el botón se comporte como "enviar formulario" si algún día
+                  lo metes dentro de un <form>. Buena costumbre en todo botón que no envía nada. */}
+              <button className="btn sm" id="stageClose" type="button">Cerrar</button>
+            </div>
+            <div className="hud-bottom">
+              <div className="hud-row">
+                <button className="btn primary" id="runBtn" type="button">▶ Start</button>
+                {/* role="log" + aria-live="polite": los lectores de pantalla leen cada línea nueva que el
+                    motor añade, sin interrumpir. Es la versión "texto" de los captions de tu antiguo TIMELINE. */}
+                <div className="console" id="console" role="log" aria-live="polite">
+                  <p className="ln idle"><span>❯</span>Pulsa en el nodo Start para ejecutar el workflow.</p>
                 </div>
-              )
-            })}
+              </div>
+              <p className="hud-foot">Automatizaciones que trabajan por ti.</p>
+            </div>
           </div>
         </div>
-        <div className="relative border-t border-white/5 bg-black/40 px-6 py-4">
-          <p className="flex items-center gap-2 font-mono text-sm text-emerald-300/90">
-            <span className="text-violet-400">❯</span>
-            <span>{caption}</span>
-            {running && <span className="ml-0.5 inline-block h-4 w-2 animate-pulse bg-emerald-300/80" />}
-          </p>
-        </div>
       </div>
-      <p
-        className={[
-          'mt-6 text-center font-heading text-lg font-semibold transition-all duration-700',
-          done ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-2 opacity-0',
-        ].join(' ')}
-      >
-        <span className="bg-gradient-to-r from-violet-400 to-primary bg-clip-text text-transparent">
-          Automatizaciones que trabajan por ti.
-        </span>
-      </p>
+
+      {/* El lema bajo la tarjeta (antes salía al terminar el timeline; ahora es fijo). */}
+      <p className="auto-cap">Automatizaciones que trabajan por ti.</p>
     </div>
   )
 }
